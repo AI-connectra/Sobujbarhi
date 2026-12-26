@@ -138,11 +138,24 @@ export function matchesPayment(o: Row, v: Row) {
     o.payment_method === 'Online'
   )
 }
-export const roles = ['Customer', 'Manager', 'Inventory', 'Delivery']
+export const roles = [
+  'Customer',
+  'Manager',
+  'Inventory',
+  'Delivery',
+  'HR',
+  'Accountant',
+  'Coordinator',
+  'Technician',
+]
 export function rights(role: string) {
   const manage = ['Owner', 'Manager'].includes(role)
   return {
     manage,
+    hr: role === 'Owner' || role === 'HR',
+    books: manage || role === 'Accountant',
+    schedule: manage || role === 'Coordinator',
+    field: role === 'Technician',
     stock: manage || role === 'Inventory',
     ship: manage || role === 'Delivery',
     owner: role === 'Owner',

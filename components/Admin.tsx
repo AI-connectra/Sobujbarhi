@@ -1,4 +1,5 @@
 'use client'
+import { ServiceDesk, People } from './Work'
 import { due, within } from '@/lib/books'
 import { Accounting, Range, Returns, Media, Lots, Downloads } from './Operations'
 import { balances } from '@/lib/finance'
@@ -98,9 +99,10 @@ function Overview({ range }: { range: string[] }) {
           <p>Sales will appear here after your first order.</p>
         )}
         <small>
-          By order date · All selected periods, or the latest 12 when unfiltered. Includes delivery
-          charges. Enter purchase costs, courier bills and expenses for accurate estimates. Missing costs
-          count as zero. Unpaid deliveries still incur costs.
+          Retail orders only. See Accounting for service income and payroll. By order date · All selected
+          periods, or the latest 12 when unfiltered. Includes delivery charges. Enter purchase costs,
+          courier bills and expenses for accurate estimates. Missing costs count as zero. Unpaid
+          deliveries still incur costs.
         </small>
       </div>
       <div className="box stack">
@@ -189,14 +191,25 @@ function ProductForm({ p = {}, close }: { p?: Row; close: () => void }) {
     <form
       className="stack"
       onSubmit={(e) => {
-        const { group, size, light, effort, bn, bnDesc, bnCare, ...f } = fields(e)
+        const { sku, spec, group, size, light, effort, bn, bnDesc, bnCare, ...f } = fields(e)
         mutate(
           {
             ...f,
             op: 'product',
             id: p.id,
             action: 'staff',
-            details: { group, size, light, effort, bn, bnDesc, bnCare, photos: pics.slice(1) },
+            details: {
+              sku,
+              spec,
+              group,
+              size,
+              light,
+              effort,
+              bn,
+              bnDesc,
+              bnCare,
+              photos: pics.slice(1),
+            },
             image: pics[0],
           },
           close,
@@ -206,15 +219,18 @@ function ProductForm({ p = {}, close }: { p?: Row; close: () => void }) {
       <div className="pair">
         <Field n="name" label="Product name" v={p.name} />
         <Field n="bn" label="বাংলা নাম" v={d.bn} optional />
+        <Field n="category" label="Category" v={p.category} opts={ALL_CATEGORIES.slice(1)} />
+        <Field n="sku" label="SKU or model" optional v={d.sku} />
         <Field
-          n="category"
-          label="Category"
-          v={p.category}
-          opts={[...ALL_CATEGORIES.slice(1), 'Pots', 'Tools']}
+          n="spec"
+          label="Specifications"
+          optional
+          placeholder="Variety, seed count, material or dimensions"
+          v={d.spec}
         />
-        <Field n="unit" label="Unit or pot size" v={p.unit} />
+        <Field n="unit" label="Selling unit" placeholder="e.g. 20 seeds, one sapling, 2 kg" v={p.unit} />
         <Field n="group" label="Shared variant group" placeholder="e.g. jasmine" optional v={d.group} />
-        <Field n="size" label="Size" opts={['Small', 'Medium', 'Large']} v={d.size} />
+        <Field n="size" label="Size" opts={['Small', 'Medium', 'Large', 'N/A']} v={d.size} />
         <Field
           n="light"
           label="Light"
@@ -233,7 +249,7 @@ function ProductForm({ p = {}, close }: { p?: Row; close: () => void }) {
         <Field n="tag" label="Short tag" v={p.tag} optional />
         <Field n="description" label="Description" type="area" v={p.description} />
         <Field n="bnDesc" label="বিবরণ" type="area" v={d.bnDesc} optional />
-        <Field n="care" label="Care" type="area" v={p.care} optional />
+        <Field n="care" label="Care, use or label instructions" type="area" v={p.care} optional />
         <Field n="bnCare" label="পরিচর্যা" type="area" v={d.bnCare} optional />
       </div>
       <strong>Gallery · first selection is the cover</strong>
@@ -412,12 +428,15 @@ function Orders() {
 }
 export default function Admin() {
   const { staff, me, mutate, refresh, run, data } = useShop()
-  const { manage, stock, ship, owner } = me.access
+  const { manage, stock, ship, owner, hr, books, schedule, field } = me.access
   const tabs = [
     ...(manage ? ['Overview'] : []),
+    ...(schedule || field || books ? ['Services'] : []),
+    ...(hr ? ['HR'] : []),
     ...(ship ? ['Orders'] : []),
     ...(stock ? ['Inventory', 'Batches', 'Suppliers', 'Media'] : []),
-    ...(manage ? ['Accounting', 'Expenses', 'Customers', 'Inbox', 'Campaigns', 'Settings'] : []),
+    ...(books ? ['Accounting', 'Expenses'] : []),
+    ...(manage ? ['Customers', 'Inbox', 'Campaigns', 'Settings'] : []),
   ]
   const [range, setRange] = useState(['', ''])
   const [tab, set] = useState(tabs[0]),
@@ -462,6 +481,8 @@ export default function Admin() {
         ))}
       </div>
       {['Overview', 'Accounting'].includes(tab) && <Range range={range} set={setRange} />}
+      {tab === 'Services' && <ServiceDesk submit={submit} />}
+      {tab === 'HR' && <People submit={submit} />}
       {tab === 'Overview' && <Overview range={range} />}
       {tab === 'Accounting' && <Accounting range={range} submit={submit} />}
       {tab === 'Batches' && <Lots submit={submit} />}
@@ -617,7 +638,8 @@ export default function Admin() {
               return (
                 <details className="box" key={m.id}>
                   <summary>
-                    {m.name} · {m.email} · {m.role} · {orders.length} orders{' '}
+                    {m.name} · {m.email} · {m.role} · {orders.length} orders ·{' '}
+                    {staff.visits.filter((v: Row) => v.uid === m.id).length} visits{' '}
                     {balances(orders).repeat > 0 && '· Repeat customer'}
                   </summary>
                   <div className="stack">
@@ -637,6 +659,13 @@ export default function Admin() {
                         <button className="btn">Save role</button>
                       </form>
                     )}
+                    {staff.visits
+                      .filter((v: Row) => v.uid === m.id)
+                      .map((v: Row) => (
+                        <p key={v.id}>
+                          {v.day} · {v.service} · {v.status} · {v.technician} · {v.site}
+                        </p>
+                      ))}
                     {orders.map((o: Row) => (
                       <p key={o.id}>
                         {o.id} · {o.status} · {money(o.total)}

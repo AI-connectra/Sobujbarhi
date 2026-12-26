@@ -1,3 +1,5 @@
+import { answerRequest } from './requests'
+import { workData, workAction, guardRole } from './work'
 import { accounts } from './books'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -17,12 +19,14 @@ const product = z.object({
   price: price.min(1),
   cost: price,
   unit: name,
-  category: z.enum([...ALL_CATEGORIES.slice(1), 'Pots', 'Tools']),
+  category: z.enum(ALL_CATEGORIES.slice(1)),
   tag: text,
   care: text,
   description: text,
   image: picture,
   details: z.object({
+    sku: text.default(''),
+    spec: text.default(''),
     group: text,
     size: text,
     effort: text,
@@ -34,8 +38,8 @@ const product = z.object({
   }),
 })
 export async function admin(u: Row) {
-  const { manage, stock, ship, owner } = rights(u.role)
-  check(manage || stock || ship, 'Staff only', 403)
+  const { manage, stock, ship, owner, books, schedule, field, hr } = rights(u.role)
+  check(manage || stock || ship || books || schedule || field || hr, 'Staff only', 403)
   const [products, orders, entries, customers, photos, messages, lots, folders, journal] =
     await Promise.all([
       stock ? rows(sql`select * from products order by name`) : [],
@@ -50,11 +54,13 @@ export async function admin(u: Row) {
         ? rows(
             sql`select * from entries where kind in ('coupon','claim','review','case','supplier','return','purchase','expense','movement','memo','plan','audit') order by created desc`,
           )
-        : stock
-          ? rows(
-              sql`select * from entries where kind in ('movement','supplier','return','purchase') order by created desc`,
-            )
-          : [],
+        : books
+          ? rows(sql`select * from entries where kind='expense' order by created desc`)
+          : stock
+            ? rows(
+                sql`select * from entries where kind in ('movement','supplier','return','purchase') order by created desc`,
+              )
+            : [],
       manage
         ? rows(
             sql`select u.id,u.name,u.email,coalesce(m.role,'Customer') as role,m.points,m.phone from "user" u left join members m on u.id=m.id order by u."createdAt" desc`,
@@ -68,18 +74,36 @@ export async function admin(u: Row) {
       manage ? rows(sql`select created,body,state from messages order by created desc limit 100`) : [],
       stock ? rows(sql`select * from lots order by received,id`) : [],
       stock ? rows(sql`select name from folders order by name`) : [],
-      manage
+      books
         ? rows(
             sql`select id,day::text,debit,credit,amount::float8,memo,actor from journal order by day,id`,
           )
         : [],
     ])
-  return { lots, folders, journal, products, orders, entries, customers, photos, messages, owner }
+  return {
+    ...(await workData(u)),
+    lots,
+    folders,
+    journal,
+    products,
+    orders,
+    entries,
+    customers,
+    photos,
+    messages,
+    owner,
+  }
 }
 export async function staffAction(b: Row, u: Row) {
-  const { stock: canStock, manage, owner } = rights(u.role)
+  if (['quoteService', 'declineRequest'].includes(b.op)) return answerRequest(b, u)
+  if (
+    ['book', 'moveVisit', 'cancelVisit', 'finishVisit', 'collect', 'attendance', 'salary'].includes(b.op)
+  )
+    return workAction(b, u)
+  const { stock: canStock, manage, owner, books } = rights(u.role)
   check(
     manage ||
+      (books && b.op === 'expense') ||
       (canStock &&
         ['product', 'archive', 'adjust', 'purchase', 'receive', 'supplier', 'folder', 'move'].includes(
           b.op,
@@ -322,6 +346,7 @@ export async function staffAction(b: Row, u: Row) {
         break
       case 'role': {
         check(owner && roles.includes(b.role) && u.id !== b.uid, 'Owner only', 403)
+        await guardRole(c, id.parse(b.uid), b.role)
         await c.execute(
           sql`insert into members(id,role) values(${id.parse(b.uid)},${b.role}) on conflict(id) do update set role=excluded.role where members.role<>'Owner'`,
         )

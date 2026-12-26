@@ -7,16 +7,69 @@ export const STUDIO_IMAGES = [
   { id: 'neemmix', label: 'Neem & Soil', src: '/images/neem-coco-mix.jpg' },
 ]
 
-export const PLANT_CATEGORIES = ['Indoor Plants', 'Flowering Plants']
-export const FERTILIZER_CATEGORIES = ['Organic Fertilizers', 'Liquid Plant Foods', 'Soil & Boosters']
-export const ALL_CATEGORIES = [
-  'All',
+export const PLANT_CATEGORIES = [
   'Indoor Plants',
   'Flowering Plants',
+  'Fruit Saplings',
+  'Vegetable Seedlings',
+  'Herbs & Medicinal Plants',
+  'Ornamental Plants',
+  'Tree Saplings',
+]
+export const FERTILIZER_CATEGORIES = [
   'Organic Fertilizers',
   'Liquid Plant Foods',
   'Soil & Boosters',
+  'Mineral Fertilizers',
+  'Compost & Potting Mix',
 ]
+export const DEPARTMENTS = [
+  {
+    name: 'Seeds',
+    bn: 'বীজ',
+    items: ['Vegetable Seeds', 'Flower Seeds', 'Fruit Seeds', 'Herb Seeds', 'Seed Starting Kits'],
+  },
+  { name: 'Plants & saplings', bn: 'গাছ ও চারা', items: PLANT_CATEGORIES },
+  { name: 'Soil & fertilizers', bn: 'মাটি ও সার', items: FERTILIZER_CATEGORIES },
+  {
+    name: 'Plant protection',
+    bn: 'গাছের ওষুধ ও সুরক্ষা',
+    items: ['Plant Treatments', 'Pest Control', 'Disease Control', 'Traps & Nets'],
+  },
+  {
+    name: 'Tools & pots',
+    bn: 'সরঞ্জাম ও টব',
+    items: ['Tools', 'Sprayers', 'Protective Gear', 'Pots', 'Grow Bags', 'Seedling Trays'],
+  },
+  {
+    name: 'Roof garden supplies',
+    bn: 'ছাদবাগানের উপকরণ',
+    items: [
+      'Raised Beds',
+      'Plant Stands',
+      'Trellises',
+      'Shade Structures',
+      'Irrigation',
+      'Drainage',
+      'Roof Protection',
+      'Garden Decor',
+    ],
+  },
+]
+export const ALL_CATEGORIES = ['All', ...DEPARTMENTS.flatMap((d) => d.items)]
+export const SERVICE_MENU = [
+  ['Garden consultation', 'বাগান বিষয়ক পরামর্শ'],
+  ['Roof survey and layout', 'ছাদ পরিদর্শন ও নকশা'],
+  ['Roof garden installation', 'ছাদবাগান স্থাপন'],
+  ['Raised beds and planters', 'বেড ও টব স্থাপন'],
+  ['Irrigation and drainage', 'সেচ ও পানি নিষ্কাশন'],
+  ['Shade and trellis installation', 'ছাউনি ও মাচা তৈরি'],
+  ['Balcony and vertical garden', 'বারান্দা ও উল্লম্ব বাগান'],
+  ['Plant health consultation', 'গাছের রোগ নিয়ে পরামর্শ'],
+  ['Roof garden maintenance', 'ছাদবাগান পরিচর্যা'],
+  ['Pruning and repotting', 'ডাল ছাঁটাই ও টব পরিবর্তন'],
+  ['Other garden work', 'অন্যান্য বাগানের কাজ'],
+] as const
 
 export const COMBO_BUNDLES = [
   {

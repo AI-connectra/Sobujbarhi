@@ -1,3 +1,4 @@
+import { answerRequest, requestService } from './requests'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
@@ -11,13 +12,16 @@ export const note = z.string().trim().min(2).max(1000)
 export async function dashboard(u: Row) {
   const [entries, orders, messages] = await Promise.all([
     rows(
-      sql`select id,uid,kind,created,data-'token' as data from entries where uid=${u.id} and kind in ('address','review','claim','garden','case','plan') order by created desc`,
+      sql`select id,uid,kind,created,data-'token' as data from entries where uid=${u.id} and kind in ('inquiry','address','review','claim','garden','case','plan') order by created desc`,
     ),
     rows(sql`select * from orders where uid=${u.id} order by created_at desc`),
     rows(sql`select body,created from messages where uid=${u.id} order by created desc limit 50`),
   ])
   return {
     me: u,
+    visits: await rows(
+      sql`select v.id,v.day::text,v.slot,v.duration,v.service,v.site,v.fee,v.paid,v.status,v.report,v.closed,t.name as technician from visits v join "user" t on t.id=v.tech where v.uid=${u.id} order by v.day,v.slot`,
+    ),
     entries,
     messages,
     orders: orders.map((o) => ({
@@ -35,6 +39,11 @@ export async function dashboard(u: Row) {
 export async function memberAction(b: Row, u: Row) {
   const uid = u.id
   switch (b.action) {
+    case 'inquiry':
+      return requestService(b, u)
+    case 'acceptQuote':
+    case 'withdrawRequest':
+      return answerRequest(b, u)
     case 'profile': {
       const p = phone.parse(b.phone)
       await db.execute(

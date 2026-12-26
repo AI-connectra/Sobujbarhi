@@ -1,4 +1,5 @@
 'use client'
+import { MyVisits } from './Work'
 import { useState } from 'react'
 import { Row, today, isFood, Product, tier } from '@/lib/shop'
 import { fmtCurrency as money } from '@/lib/constants'
@@ -6,7 +7,7 @@ import { useShop, Dialog, Field, fields, Receipt, UploadPhoto, request, pname, E
 import { Address, Pay, localStatus } from './Cart'
 export default function Account() {
   const { me, t, profile, view, run, mutate, go, data, bn } = useShop()
-  const [tab, set] = useState(view === 'garden' ? 'garden' : 'orders'),
+  const [tab, set] = useState(['garden', 'services'].includes(view) ? view : 'orders'),
     [form, open] = useState<Row>(),
     [photo, upload] = useState('')
   const entries = (kind: string) => profile.entries.filter((e: Row) => e.kind === kind)
@@ -20,6 +21,7 @@ export default function Account() {
     cases = entries('case')
   const links = [
     ['orders', t('Orders', 'অর্ডার')],
+    ['services', t('Services', 'ছাদবাগান সেবা')],
     ['garden', t('My garden', 'বাগান')],
     ['plans', t('Subscriptions', 'সাবস্ক্রিপশন')],
     ['cases', t('Plant health', 'গাছের স্বাস্থ্য')],
@@ -74,6 +76,7 @@ export default function Account() {
           </button>
         ))}
       </div>
+      {tab === 'services' && <MyVisits />}
       {tab === 'orders' && (
         <>
           <Empty show={!profile.orders.length} />

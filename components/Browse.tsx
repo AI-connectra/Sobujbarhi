@@ -1,10 +1,38 @@
 'use client'
 import { useState } from 'react'
 import { Heart, Plus, Search, SlidersHorizontal, Star, Leaf, ArrowLeft, ArrowRight } from 'lucide-react'
-import { COMBO_BUNDLES, fmtCurrency as money } from '@/lib/constants'
+import { DEPARTMENTS, COMBO_BUNDLES, fmtCurrency as money } from '@/lib/constants'
 import { quote, isFood, isPlant, Row, Product } from '@/lib/shop'
 import { useShop, pname, Empty } from './ui'
 const translations: Row = {
+  'Fruit Saplings': 'ফলের চারা',
+  'Vegetable Seedlings': 'সবজির চারা',
+  'Herbs & Medicinal Plants': 'ভেষজ ও ঔষধি গাছ',
+  'Ornamental Plants': 'শোভাবর্ধক গাছ',
+  'Tree Saplings': 'বৃক্ষের চারা',
+  'Vegetable Seeds': 'সবজির বীজ',
+  'Flower Seeds': 'ফুলের বীজ',
+  'Fruit Seeds': 'ফলের বীজ',
+  'Herb Seeds': 'ভেষজ বীজ',
+  'Seed Starting Kits': 'বীজতলা কিট',
+  'Mineral Fertilizers': 'খনিজ সার',
+  'Compost & Potting Mix': 'কম্পোস্ট ও মাটির মিশ্রণ',
+  'Plant Treatments': 'গাছের ওষুধ',
+  'Pest Control': 'পোকা দমন',
+  'Disease Control': 'রোগ দমন',
+  'Traps & Nets': 'ফাঁদ ও জাল',
+  Sprayers: 'স্প্রেয়ার',
+  'Protective Gear': 'সুরক্ষা সামগ্রী',
+  'Grow Bags': 'গ্রো ব্যাগ',
+  'Seedling Trays': 'চারা ট্রে',
+  'Raised Beds': 'উঁচু বেড',
+  'Plant Stands': 'গাছের স্ট্যান্ড',
+  Trellises: 'মাচা',
+  'Shade Structures': 'ছাউনি',
+  Irrigation: 'সেচ',
+  Drainage: 'নিষ্কাশন',
+  'Roof Protection': 'ছাদের সুরক্ষা',
+  'Garden Decor': 'বাগান সজ্জা',
   'Indoor Plants': 'ঘরের গাছ',
   'Flowering Plants': 'ফুলের গাছ',
   'Organic Fertilizers': 'জৈব সার',
@@ -88,21 +116,18 @@ export function Catalog({ savedOnly = false }) {
     [cat, category] = useState('All'),
     [filters, show] = useState(false),
     [f, change] = useState<Row>({})
-  const categories = [
-    ['All', 'সব'],
-    ['Indoor Plants', 'ঘরের গাছ'],
-    ['Flowering Plants', 'ফুলের গাছ'],
-    ['Plant food', 'জৈব সার'],
-    ['Pots & tools', 'টব ও সরঞ্জাম'],
-  ]
+  const [department, choose] = useState('All')
+  const current = DEPARTMENTS.find((d) => d.name === department)
+  const categories = [['All', 'সব'], ...DEPARTMENTS.map((d) => [d.name, d.bn])]
   const list = data.products.filter(
     (p: Product) =>
       (!savedOnly || wish.includes(p.id)) &&
-      (cat === 'All' ||
-        p.category === cat ||
-        (cat === 'Plant food' && isFood(p)) ||
-        (cat === 'Pots & tools' && !isPlant(p) && !isFood(p))) &&
-      [p.name, pname(p, bn), p.category, p.tag].join(' ').toLowerCase().includes(search.toLowerCase()) &&
+      (!current || current.items.includes(p.category)) &&
+      (cat === 'All' || p.category === cat) &&
+      [p.name, p.details.bn, p.details.spec, p.details.sku, p.category, translations[p.category], p.tag]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()) &&
       ['light', 'size', 'effort'].every((k) => !f[k] || p.details[k] === f[k]) &&
       (!f.max || p.price <= +f.max) &&
       (!f.available || p.stock),
@@ -137,18 +162,38 @@ export function Catalog({ savedOnly = false }) {
         </div>
       </div>
       <div className="tabs">
-        {categories
-          .filter(
-            ([k]) =>
-              k !== 'Pots & tools' ||
-              data.products.some((p: Product) => ['Pots', 'Tools'].includes(p.category)),
-          )
-          .map(([k, v]) => (
-            <button className={cat === k ? 'selected' : ''} key={k} onClick={() => category(k)}>
-              {t(k, v)}
-            </button>
-          ))}
+        {categories.map(([k, v]) => (
+          <button
+            className={department === k ? 'selected' : ''}
+            key={k}
+            onClick={() => {
+              choose(k)
+              category('All')
+              change({ ...f, light: '', effort: '', size: '' })
+            }}
+          >
+            {t(k, v)}
+          </button>
+        ))}
       </div>
+      {current && (
+        <div className="row box">
+          <label>
+            {t('Category', 'বিভাগ')}
+            <select value={cat} onChange={(e) => category(e.target.value)}>
+              <option value="All">{t('All', 'সব')}</option>
+              {current.items.map((item) => (
+                <option key={item} value={item}>
+                  {t(item, translations[item] || item)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <strong>
+            {list.length} {t('products', 'টি পণ্য')}
+          </strong>
+        </div>
+      )}
       {filters && (
         <div className="row box">
           {[
@@ -191,6 +236,7 @@ export function Catalog({ savedOnly = false }) {
             onClick={() => {
               change({})
               set('')
+              choose('All')
               category('All')
             }}
           >
@@ -248,6 +294,8 @@ export function Details({ p }: { p: Product }) {
               ))}
             </div>
           )}
+          {p.details.sku && <small>SKU · {p.details.sku}</small>}
+          {p.details.spec && <strong>{p.details.spec}</strong>}
           <p>{(bn && p.details.bnDesc) || p.description}</p>
           <strong>
             {bn && p.details.light && isPlant(p)

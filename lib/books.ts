@@ -11,7 +11,7 @@ export const groups = {
   ],
   Liabilities: ['Payables', 'Customer deposits', 'Loans', 'Tax payable'],
   Equity: ['Opening equity', 'Capital', 'Drawings'],
-  Income: ['Sales', 'Other income'],
+  Income: ['Sales', 'Service income', 'Other income'],
   Expenses: [
     'Sales returns',
     'Cost of sales',

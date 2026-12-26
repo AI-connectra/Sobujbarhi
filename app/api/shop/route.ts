@@ -46,6 +46,7 @@ export async function POST(r: Request) {
     await limit(r, 'account', 80, u.id)
     if (b.action === 'staff') return json(await staffAction(b, u))
     if (b.action === 'order') return json(await changeOrder(b, u))
+    if (b.action === 'inquiry') await limit(r, 'inquiry', 5, u.id)
     if (b.action === 'case') await limit(r, 'diagnosis', 4, u.id)
     return json(await memberAction(b, u))
   } catch (e) {

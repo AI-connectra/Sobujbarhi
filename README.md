@@ -1,4 +1,6 @@
 # Verdant Root 5.0
+ 
+**Roof garden upgrade** · See [SERVICES.md](SERVICES.md) for migration 005, team setup, booking, payments and limitations.
 
 **Upgrading an existing store?** Read [the V5 cutover and operations guide](OPERATIONS.md) first. It covers opening stock, supplier reconciliation, journal entries, PDF invoices, exports and media.
 
@@ -79,8 +81,12 @@ Open [the local store](http://localhost:3000). Sign in through the person icon. 
 | Customer | Own profile, purchases, claims, subscriptions, garden and cases |
 | Delivery | Active shipment addresses, booking and fulfillment, packing slips |
 | Inventory | Catalog, images, stock adjustments, supplier orders and receiving |
+| HR | Staff directory, attendance, leave and cash salary records |
+| Accountant | Financial reports, operating expenses and service receipts |
+| Technician | Assigned visits, work reports and material usage |
+| Coordinator | Customer scheduling, rescheduling and visit completion |
 | Manager | Operations, payments, supplier balances, reporting, campaigns and case review |
-| Owner | Manager permissions plus staff assignment and store settings |
+| Owner | Manager permissions plus HR, staff assignment and store settings |
 
 The owner creates staff by assigning a role to a registered account under Customers. Change the role to Customer to remove staff access. Recheck role changes in a new session. Staff access is enforced on API requests.
 

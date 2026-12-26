@@ -1,2 +1,4 @@
 import { defineConfig } from 'vitest/config'
-export default defineConfig({ test: { include: ['tests/**/*.test.ts'] } })
+export default defineConfig({
+  test: { fileParallelism: process.env.VR_DISPOSABLE_DB !== 'yes', include: ['tests/**/*.test.ts'] },
+})

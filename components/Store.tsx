@@ -1,4 +1,5 @@
 'use client'
+import { PublicServices } from './Requests'
 import { useState, useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import {
@@ -195,6 +196,7 @@ export default function Store({ initial, selected }: { initial: Row; selected?: 
   const campaign = data.coupons.find((c: Row) => c.auto) || data.coupons[0]
   const nav = [
     ['home', t('Shop', 'দোকান'), 'shop'],
+    ['services', t('Garden services', 'বাগান সেবা')],
     ['home', t('Combos', 'কম্বো'), 'combos'],
     ['tools', t('Plant care', 'পরিচর্যা')],
     ['garden', t('My garden', 'বাগান')],
@@ -273,7 +275,7 @@ export default function Store({ initial, selected }: { initial: Row; selected?: 
               <div className="heroText">
                 <div className="eyebrow">
                   <Leaf size={16} />
-                  {t('Plants & organic nutrition', 'গাছ ও জৈব পুষ্টি')}
+                  {t('Garden shop & services', 'বাগানের পণ্য ও সেবা')}
                 </div>
                 <h1>
                   {t('Grow a little', 'ঘরে আনুন')}
@@ -282,8 +284,8 @@ export default function Store({ initial, selected }: { initial: Row; selected?: 
                 </h1>
                 <p>
                   {t(
-                    'Handpicked plants, organic feeds and simple care guides for your own patch of green.',
-                    'আপনার বাগানের জন্য বাছাই করা গাছ, জৈব সার ও সহজ পরিচর্যার নির্দেশিকা।',
+                    'Shop seeds, saplings, tools and plant care supplies. Get advice or request a quote for a rooftop garden.',
+                    'বীজ, চারা, সার ও সরঞ্জাম কিনুন। বাগানের পরামর্শ নিন বা ছাদবাগান তৈরির খরচ জেনে নিন।',
                   )}
                 </p>
                 <div className="row">
@@ -291,8 +293,8 @@ export default function Store({ initial, selected }: { initial: Row; selected?: 
                     {t('Shop collection', 'কেনাকাটা করুন')}
                     <ArrowRight size={18} />
                   </button>
-                  <button className="link" onClick={() => go('tools')}>
-                    {t('Find my plant', 'গাছ খুঁজুন')}
+                  <button className="link" onClick={() => go('services')}>
+                    {t('Request a service', 'সেবার অনুরোধ করুন')}
                   </button>
                 </div>
               </div>
@@ -319,11 +321,12 @@ export default function Store({ initial, selected }: { initial: Row; selected?: 
         {view === 'wish' && <Catalog savedOnly />}
         {view === 'detail' && product && <Details p={product} />}
         {view === 'tools' && <Tools />}
-        {['account', 'garden'].includes(view) &&
+        {['account', 'garden', 'services'].includes(view) &&
           (me ? (
             <Account key={view} />
           ) : (
             <section className="section">
+              {view === 'services' && <PublicServices />}
               <Auth />
             </section>
           ))}
@@ -397,7 +400,7 @@ function Auth() {
         run(async () => {
           await request('/api/auth/' + (newUser ? 'sign-up' : 'sign-in') + '/email', body)
           await refresh()
-          go(view === 'garden' ? 'garden' : 'account')
+          go(['garden', 'services'].includes(view) ? view : 'account')
           if (ref) {
             await api({ action: 'refer', code: ref })
             await refresh()

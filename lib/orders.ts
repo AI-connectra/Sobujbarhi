@@ -82,11 +82,13 @@ export async function stock(
   const other =
     reason.startsWith('Sale ') || reason.startsWith('Cancel ')
       ? 'Reserved stock'
-      : reason === 'Damage'
-        ? 'Damage'
-        : reason === 'Opening'
-          ? 'Opening equity'
-          : 'Stock adjustments'
+      : opts.service
+        ? 'Cost of sales'
+        : reason === 'Damage'
+          ? 'Damage'
+          : reason === 'Opening'
+            ? 'Opening equity'
+            : 'Stock adjustments'
   if (!opts.purchase)
     await c.execute(
       sql`select post_pair('Inventory',${other},${qty > 0 ? value : -value}::bigint,${reason + ' · ' + pid})`,
